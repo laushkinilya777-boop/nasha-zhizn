@@ -12,16 +12,20 @@ html,body{height:100%;margin:0}
 body{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:radial-gradient(circle at 50% 40%,#4a2a5c,#1a1030 75%);color:#ffe9ec;font-family:Georgia,serif;text-align:center;overflow:hidden}
 .box{position:relative;width:min(100vw,177.78vh);width:min(100vw,177.78dvh);aspect-ratio:16/9;background:#1a1030}
 video{display:block;width:100%;height:100%}
-button{position:absolute;inset:0;width:100%;border:0;padding:0;cursor:pointer;background:rgba(26,16,48,.25);color:#fff;-webkit-tap-highlight-color:transparent}
-button svg{width:clamp(84px,17vw,170px);filter:drop-shadow(0 6px 20px rgba(0,0,0,.45));animation:b 1.3s ease-in-out infinite}
-button:disabled{cursor:default}
-button:disabled svg{opacity:.45}
-button[hidden]{display:none}
-button:focus-visible{outline:3px solid #ffd873;outline-offset:-6px}
+#b{position:absolute;inset:0;width:100%;border:0;padding:0;cursor:pointer;background:rgba(26,16,48,.25);color:#fff;-webkit-tap-highlight-color:transparent}
+#b svg{width:clamp(84px,17vw,170px);filter:drop-shadow(0 6px 20px rgba(0,0,0,.45));animation:b 1.3s ease-in-out infinite}
+#b:disabled{cursor:default}
+#b:disabled svg{opacity:.45}
+[hidden]{display:none!important}
+#b:focus-visible{outline:3px solid #ffd873;outline-offset:-6px}
 @keyframes b{50%{transform:scale(1.1)}}
-@media(prefers-reduced-motion:reduce){button svg{animation:none}}
+@media(prefers-reduced-motion:reduce){#b svg{animation:none}}
+#d{display:inline-flex;align-items:center;gap:10px;min-height:48px;padding:0 24px;border:2px solid #ff9db0;border-radius:24px;background:#5a2a55;color:#fff;font:600 17px Georgia,serif;cursor:pointer;z-index:3}
+#d:hover{background:#74366c}
+#d:focus-visible{outline:3px solid #ffd873;outline-offset:3px}
+#d svg{width:20px;height:20px}
 p{margin:0 20px;font-size:17px;opacity:.85}
-@media(orientation:landscape){p{position:fixed;left:0;right:0;bottom:12px;text-shadow:0 1px 6px #000;z-index:2;pointer-events:none}.go p{display:none}}
+@media(orientation:landscape){#d{position:fixed;right:max(14px,env(safe-area-inset-right));top:14px;background:rgba(90,42,85,.92)}.go #d{display:none}p{position:fixed;left:0;right:0;bottom:12px;text-shadow:0 1px 6px #000;z-index:2;pointer-events:none}.go p{display:none}}
 </style>
 </head>
 <body>
@@ -30,12 +34,14 @@ p{margin:0 20px;font-size:17px;opacity:.85}
 <button id="b" disabled aria-label="Смотреть"><svg viewBox="0 0 100 92" aria-hidden="true"><path d="M50 90C-12 48 2 2 28 2c12 0 19 8 22 16C53 10 60 2 72 2c26 0 40 46-22 88Z" fill="#ff5d7a" stroke="#fff" stroke-width="4"/><path d="M41 28v32l27-16Z" fill="#fff"/></svg></button>
 </div>
 <p id="p" aria-live="polite">Загружаю…</p>
+<button id="d" hidden><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 2v11M5 8.500l5 5 5-5M3 18h14"/></svg>Скачать видео</button>
 <script>
 const v=document.getElementById('v'),b=document.getElementById('b'),p=document.getElementById('p');
-const URL_='istoriya-4.mp4',SIZE=15760185,PART=1<<20,R='laushkinilya777-boop/nasha-zhizn';
-const HOSTS=[URL_,'https://cdn.jsdelivr.net/gh/'+R+'@main/'+URL_,'https://raw.githubusercontent.com/'+R+'/main/'+URL_],bad=[0,0,0];
+const URL_='istoriya-5.mp4',SIZE=18597818,PART=1<<20,R='laushkinilya777-boop/nasha-zhizn';
+const HOSTS=[URL_,'https://cdn.jsdelivr.net/gh/'+R+'@bdfd474fd6079496cfa7c9dc8d782d9445bdf372/'+URL_,'https://raw.githubusercontent.com/'+R+'/main/'+URL_],bad=[0,0,0];
 v.controls=false;
-function ready(src){if(!b.disabled)return;v.src=src;v.preload='auto';b.disabled=false;p.textContent='Поверни телефон, включи звук и нажми на сердце'}
+const d=document.getElementById('d'),NAME='Наша история.mp4';let file=null;
+function ready(src){if(!b.disabled)return;d.hidden=false;v.src=src;v.preload='auto';b.disabled=false;p.textContent='Поверни телефон, включи звук и нажми на сердце'}
 // Скачиваем кусками; если поток замер на 2,5 с, продолжаем с того же места с другого адреса
 let got=0;
 async function part(i){const end=Math.min(SIZE,(i+1)*PART);let pos=i*PART;const list=[];
@@ -45,11 +51,15 @@ const rd=r.body.getReader();for(;;){const{done,value}=await rd.read();if(done)br
 catch(e){bad[h]++;await new Promise(r=>setTimeout(r,150))}finally{clearTimeout(t)}}
 if(pos!==end)throw Error('part');return new Blob(list)}
 (async()=>{const N=Math.ceil(SIZE/PART),out=Array(N);let next=0;
-try{await Promise.all(Array.from({length:4},async()=>{while(next<N){const i=next++;out[i]=await part(i)}}));ready(URL.createObjectURL(new Blob(out,{type:'video/mp4'})))}catch(e){ready(URL_)}})();
+try{await Promise.all(Array.from({length:4},async()=>{while(next<N){const i=next++;out[i]=await part(i)}}));file=new File(out,NAME,{type:'video/mp4'});ready(URL.createObjectURL(file))}catch(e){ready(URL_)}})();
 setTimeout(()=>ready(URL_),75000);
 b.onclick=()=>{v.play()};
+// На телефоне открываем меню «Сохранить видео», на компьютере обычная загрузка
+d.onclick=async()=>{const touch=matchMedia('(pointer:coarse)').matches;
+if(touch&&file&&navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file]});return}catch(e){if(e.name==='AbortError')return}}
+const a=document.createElement('a');a.href=file?URL.createObjectURL(file):URL_;a.download=NAME;document.body.append(a);a.click();a.remove()};
 v.onplay=()=>{b.hidden=true;v.controls=true;document.body.className='go'};
-v.onended=()=>{b.hidden=false;v.controls=false};
+v.onended=()=>{b.hidden=false;v.controls=false;document.body.className='';p.textContent='Можно посмотреть ещё раз'};
 </script>
 </body>
 </html>
