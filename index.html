@@ -32,13 +32,13 @@ p{margin:0 20px;font-size:17px;opacity:.85}
 <p id="p" aria-live="polite">Загружаю…</p>
 <script>
 const v=document.getElementById('v'),b=document.getElementById('b'),p=document.getElementById('p');
-const URL_='istoriya-2.mp4',SIZE=23614518,PART=1<<20;
+const URL_='istoriya-2.mp4',SIZE=23614518,PART=1<<20,HOSTS=[URL_,'https://raw.githubusercontent.com/laushkinilya777-boop/nasha-zhizn/main/'+URL_],bad=[0,0];
 v.controls=false;
 function ready(src){if(!b.disabled)return;v.src=src;v.preload='auto';b.disabled=false;p.textContent='Поверни телефон, включи звук и нажми на сердце'}
 // Скачиваем кусками, зависший кусок запрашиваем заново
-async function part(i){const from=i*PART,to=Math.min(SIZE,from+PART)-1;for(let n=0;n<8;n++){const c=new AbortController(),t=setTimeout(()=>c.abort(),9000+n*6000);try{const r=await fetch(URL_,{headers:{Range:'bytes='+from+'-'+to},signal:c.signal});if(r.status!==206)throw 0;const d=await r.arrayBuffer();if(d.byteLength!==to-from+1)throw 0;return d}catch(e){await new Promise(r=>setTimeout(r,300))}finally{clearTimeout(t)}}throw Error('part')}
+async function part(i){const from=i*PART,to=Math.min(SIZE,from+PART)-1;for(let n=0;n<10;n++){let h=(i+n)%2;if(!n&&bad[h]>bad[1-h])h=1-h;const c=new AbortController(),t=setTimeout(()=>c.abort(),4500+n*2500);try{const r=await fetch(HOSTS[h],{headers:{Range:'bytes='+from+'-'+to},signal:c.signal});if(r.status!==206)throw 0;const d=await r.arrayBuffer();if(d.byteLength!==to-from+1)throw 0;return d}catch(e){bad[h]++;await new Promise(r=>setTimeout(r,300))}finally{clearTimeout(t)}}throw Error('part')}
 (async()=>{const N=Math.ceil(SIZE/PART),out=Array(N);let next=0,done=0;
-try{await Promise.all(Array.from({length:5},async()=>{while(next<N){const i=next++;out[i]=await part(i);done++;if(b.disabled)p.textContent='Загружаю… '+Math.round(done/N*100)+'%'}}));ready(URL.createObjectURL(new Blob(out,{type:'video/mp4'})))}catch(e){ready(URL_)}})();
+try{await Promise.all(Array.from({length:6},async()=>{while(next<N){const i=next++;out[i]=await part(i);done++;if(b.disabled)p.textContent='Загружаю… '+Math.round(done/N*100)+'%'}}));ready(URL.createObjectURL(new Blob(out,{type:'video/mp4'})))}catch(e){ready(URL_)}})();
 setTimeout(()=>ready(URL_),90000);
 b.onclick=()=>{v.play()};
 v.onplay=()=>{b.hidden=true;v.controls=true;document.body.className='go'};
