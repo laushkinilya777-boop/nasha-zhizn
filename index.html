@@ -30,29 +30,34 @@ p{margin:0 20px;font-size:17px;opacity:.85}
 </head>
 <body>
 <div class="box">
-<video id="v" poster="poster-5.jpg" preload="none" playsinline controls></video>
+<video id="v" poster="poster-6.jpg" preload="none" playsinline controls></video>
 <button id="b" disabled aria-label="Смотреть"><svg viewBox="0 0 100 92" aria-hidden="true"><path d="M50 90C-12 48 2 2 28 2c12 0 19 8 22 16C53 10 60 2 72 2c26 0 40 46-22 88Z" fill="#ff5d7a" stroke="#fff" stroke-width="4"/><path d="M41 28v32l27-16Z" fill="#fff"/></svg></button>
 </div>
 <p id="p" aria-live="polite">Загружаю…</p>
 <button id="d" hidden><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 2v11M5 8.500l5 5 5-5M3 18h14"/></svg>Скачать видео</button>
 <script>
 const v=document.getElementById('v'),b=document.getElementById('b'),p=document.getElementById('p');
-const URL_='istoriya-5.mp4',SIZE=18597818,PART=1<<20,R='laushkinilya777-boop/nasha-zhizn';
-const HOSTS=[URL_,'https://cdn.jsdelivr.net/gh/'+R+'@bdfd474fd6079496cfa7c9dc8d782d9445bdf372/'+URL_,'https://raw.githubusercontent.com/'+R+'/main/'+URL_],bad=[0,0,0];
+// Чёткая версия 1080p для устройств с H.265, запасная 720p для остальных
+const HI=[['istoriya-6-hd.part0',15728640],['istoriya-6-hd.part1',12851619]],LO=[['istoriya-6.mp4',19470172]],URL_=LO[0][0],PART=1<<20,CM='a959409097b4daccbfbde12aaec3f309268be014',R='laushkinilya777-boop/nasha-zhizn';
+const BASES=['','https://cdn.jsdelivr.net/gh/'+R+'@'+CM+'/','https://raw.githubusercontent.com/'+R+'/main/'],bad=[0,0,0];let hi=false,SIZE=1;
 v.controls=false;
 const d=document.getElementById('d'),NAME='Наша история.mp4';let file=null;
 function ready(src){if(!b.disabled)return;d.hidden=false;v.src=src;v.preload='auto';b.disabled=false;p.textContent='Поверни телефон, включи звук и нажми на сердце'}
 // Скачиваем кусками; если поток замер на 2,5 с, продолжаем с того же места с другого адреса
 let got=0;
-async function part(i){const end=Math.min(SIZE,(i+1)*PART);let pos=i*PART;const list=[];
+const cut=F=>F.flatMap(([n,z])=>Array.from({length:Math.ceil(z/PART)},(_,k)=>[n,k*PART,Math.min(z,(k+1)*PART)]));
+async function part(i,name,pos,end){const list=[];
 for(let n=0;pos<end&&n<40;n++){const h=[0,1,2].sort((x,y)=>bad[x]-bad[y]||((x+i)%3)-((y+i)%3))[0],c=new AbortController();let t;const arm=()=>{clearTimeout(t);t=setTimeout(()=>c.abort(),2500)};arm();
-try{const r=await fetch(HOSTS[h],{headers:{Range:'bytes='+pos+'-'+(end-1)},signal:c.signal,cache:'no-store'});if(r.status!==206){c.abort();throw 0}
+try{const r=await fetch(BASES[h]+name,{headers:{Range:'bytes='+pos+'-'+(end-1)},signal:c.signal,cache:'no-store'});if(r.status!==206){c.abort();throw 0}
 const rd=r.body.getReader();for(;;){const{done,value}=await rd.read();if(done)break;arm();list.push(value);pos+=value.length;got+=value.length;if(b.disabled)p.textContent='Загружаю… '+Math.min(99,Math.floor(got/SIZE*100))+'%'}}
 catch(e){bad[h]++;await new Promise(r=>setTimeout(r,150))}finally{clearTimeout(t)}}
 if(pos!==end)throw Error('part');return new Blob(list)}
-(async()=>{const N=Math.ceil(SIZE/PART),out=Array(N);let next=0;
-try{await Promise.all(Array.from({length:4},async()=>{while(next<N){const i=next++;out[i]=await part(i)}}));file=new File(out,NAME,{type:'video/mp4'});ready(URL.createObjectURL(file))}catch(e){ready(URL_)}})();
-setTimeout(()=>ready(URL_),75000);
+async function load(F){got=0;SIZE=F.reduce((a,x)=>a+x[1],0);const L=cut(F),out=[];let next=0;
+try{await Promise.all(Array.from({length:6},async()=>{while(next<L.length){const i=next++;out[i]=await part(i,...L[i])}}));file=new File(out,NAME,{type:'video/mp4'});ready(URL.createObjectURL(file))}catch(e){hi=false;ready(URL_)}}
+(async()=>{try{const c={contentType:'video/mp4; codecs="hvc1.1.6.L123.B0"',width:1920,height:1080,bitrate:1300000,framerate:60},q=await navigator.mediaCapabilities.decodingInfo({type:'file',video:c});hi=q.supported&&q.smooth&&q.powerEfficient&&!!v.canPlayType(c.contentType)}catch(e){}load(hi?HI:LO)})();
+// Если чёткая версия вдруг не открылась, берём запасную
+v.addEventListener('error',()=>{if(!hi)return;hi=false;file=null;b.disabled=true;b.hidden=false;d.hidden=true;v.controls=false;document.body.className='';load(LO)});
+setTimeout(()=>{if(b.disabled){hi=false;ready(URL_)}},90000);
 b.onclick=()=>{v.play()};
 // На телефоне открываем меню «Сохранить видео», на компьютере обычная загрузка
 d.onclick=async()=>{const touch=matchMedia('(pointer:coarse)').matches;
